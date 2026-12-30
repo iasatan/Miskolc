@@ -128,6 +128,7 @@ body.touch #street{bottom:206px}
 <div class="box" id="nav">Start driving!</div>
 <div class="box" id="score"></div>
 <div class="box" id="log"></div>
+<div id="hint"></div>
 <canvas id="map" width="240" height="240"></canvas>
 <div class="box" id="street"></div>
 <div id="osm">Map: © OpenStreetMap contributors · Heights: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener" style="color:inherit">Terrain Tiles</a> (EU-DEM © Copernicus, DGM Österreich) · Roads: osm2streets · Vehicles: own models and Designersoup Low Poly Cars · Street objects: Kenney (CC0) · Plants: Ultimate Nature Pack, Quaternius (CC0) · Textures: ambientCG, Poly Haven (CC0) · Sounds: timonunderwater (Freesound, CC0) · Font: Fredoka (OFL)</div>
@@ -156,7 +157,7 @@ body.touch #score{font-size:11px;max-width:22vw}
   <button data-k="right" style="left:72px;bottom:14px">⟶</button>
   <button data-k="lamp" style="left:134px;bottom:14px">💡</button>
   <button data-k="wiper" style="left:134px;bottom:76px">🌧️</button>
-  <button data-k="view" style="left:196px;bottom:14px">🎥</button>
+  <button data-k="enter" style="left:196px;bottom:14px">🚪</button>
   <button data-k="lookB" style="left:196px;bottom:76px">⤓👀</button>
   <button data-k="gas" style="right:10px;bottom:76px">▲</button>
   <button data-k="brake" style="right:10px;bottom:14px">▼</button>
@@ -174,6 +175,10 @@ body.touch #score{font-size:11px;max-width:22vw}
 #card kbd{background:#ffffff22;border-radius:4px;padding:1px 6px}
 .opt{font-size:15px;padding:6px 14px;margin-right:10px;border:1px solid #fff6;border-radius:8px;background:#ffffff1c;color:#fff;cursor:pointer}
 #start{margin-top:12px;font-size:17px;padding:10px 28px;border:0;border-radius:8px;background:#2b7de9;color:#fff;cursor:pointer}
+body:not(.rules) #nav,body:not(.rules) #score,body:not(.rules) #lim,body:not(.rules) #faultBanner,body:not(.rules) #oE,body:not(.rules) .rulesOnly{display:none!important}
+body.rules .freeOnly{display:none}
+body.foot #dash{display:none}
+#hint{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0c121ccc;color:#fff;border:1px solid #fff4;border-radius:8px;padding:8px 14px;font:15px system-ui,sans-serif;display:none;z-index:5;pointer-events:none}
 </style>
 <div id="menu"><div id="card">
 <h1>Road Rules Trainer</h1>
@@ -181,13 +186,14 @@ body.touch #score{font-size:11px;max-width:22vw}
 <div style="margin:6px 0">⏱️ Time: <select id="tmode" class="opt"><option value="fast">fast (1 day = 12 min)</option><option value="real">real clock</option><option value="fixed">fixed</option></select> <input type="range" id="tod" min="0" max="23.9" step="0.1" style="vertical-align:middle;width:min(240px,60vw)" aria-label="Time of day"></div>
 <p>Time of day: <button class="opt" id="oN">Day</button> Weather: <button class="opt" id="oR">Clear</button></p>
 <label style="display:block;margin:0 0 10px">🔊 Volume: <b id="volTxt">100%</b><br><input type="range" id="vol" min="0" max="400" step="10" value="100" style="width:min(280px,80%);vertical-align:middle"></label>
-<div style="margin:0 0 10px">🚗 Car: <select id="car" class="opt"><option value="hatch">Hatchback</option><option value="sedan">Coupe – faster, wider turns</option><option value="van">Van – big, best view</option></select></div>
+<label style="display:block;margin:0 0 10px"><input type="checkbox" id="rules"> 🚦 Traffic rules (faults, route directions, score, driving test)</label>
 <label style="display:block;margin:0 0 10px"><input type="checkbox" id="voice" checked> 🗣️ Voice directions</label>
 <button class="opt" id="repBtn">📊 My report</button>
 <div id="report" style="display:none;margin:10px 0"><div id="repBody"></div><button class="opt" id="repSave">💾 Save report</button><button class="opt" id="repClear">Clear history</button> <span id="repMsg"></span></div>
 <button id="start">Start</button> <button class="opt" id="oMap" style="margin-left:10px">🗺️ Other map</button> <button class="opt" id="oE" style="margin-left:10px">🎓 Driving test (7 min)</button>
 
-<p>Follow the arrows. Obey signs and lights.</p>
+<p class="rulesOnly">Follow the arrows. Obey signs and lights.</p>
+<p class="freeOnly">You are on foot: walk around, and get into any car you like.</p>
 <table>
 <tr><td><kbd>W</kbd></td><td>accelerate</td></tr>
 <tr><td><kbd>S</kbd></td><td>brake (reverse when stopped)</td></tr>
@@ -207,8 +213,8 @@ body.touch #score{font-size:11px;max-width:22vw}
 <tr><td><kbd>O</kbd></td><td>engine start / stop (hold the brake)</td></tr>
 <tr><td><kbd>J</kbd></td><td>plan a route on the map</td></tr>
 <tr><td><kbd>K</kbd></td><td>building colours on/off</td></tr>
-<tr><td><kbd>F</kbd> (hold)</td><td>look back</td></tr>
-<tr><td><kbd>T</kbd></td><td>view: driver seat → outside → top</td></tr>
+<tr><td><kbd>F</kbd></td><td>get in / out of the nearest car</td></tr>
+<tr><td><kbd>Shift</kbd> (hold)</td><td>run (on foot)</td></tr>
 <tr><td><kbd>R</kbd></td><td>return to your lane</td></tr>
 <tr><td><kbd>P</kbd></td><td>pause and help</td></tr>
 </table>
@@ -3172,8 +3178,8 @@ let camDist=8.5, camH=null;
 renderer.domElement.addEventListener('wheel',e=>{if(view===1){e.preventDefault();camDist=Math.max(5,Math.min(18,camDist+Math.sign(e.deltaY)));}},{passive:false});
 function chaseCam(dt,fy){
   if(camH===null||Math.abs(wrap(P.h-camH))>2.6)camH=P.h; camH+=wrap(P.h-camH)*Math.min(1,dt*6);
-  const a=camH+fy, d=camDist*(myCar===CARS_.van?1.15:1), up=Math.max(1.2,3.6+(d-8.5)*.3-pitch*6);
-  cam.position.set(P.x-Math.sin(a)*d,up+carY(),P.z+Math.cos(a)*d);cam.lookAt(P.x+Math.sin(a)*1.5,1.2+carY(),P.z-Math.cos(a)*1.5);
+  const a=camH+fy, d=onFoot?camDist*.5:camDist*Math.max(1,player.len/4.6), up=onFoot?Math.max(.7,2+(d-4.2)*.3-pitch*4):Math.max(1.2,3.6+(d-8.5)*.3-pitch*6);
+  cam.position.set(P.x-Math.sin(a)*d,up+carY(),P.z+Math.cos(a)*d);cam.lookAt(P.x+Math.sin(a)*1.5,(onFoot?1.35:1.2)+carY(),P.z-Math.cos(a)*1.5);
 }
 function carPictures(){ // egyszeri kis kép mindhárom modellről
   const out={};let r;
@@ -3188,25 +3194,9 @@ function carPictures(){ // egyszeri kis kép mindhárom modellről
 const VIEWS=['Driver seat','Outside','Top'];
 function setView(v){view=v;camH=null;const s=$('viewSel');if(s)s.value=String(v);const b=$('viewBtn');if(b)b.textContent='🎥 '+VIEWS[v];}
 function buildPicker(){
-  const set=$('pSet'),sel=$('car');if(!set||!sel||$('cars'))return;
-  const css=document.createElement('style');
-  css.textContent='#cars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}#cars button{background:#ffffff14;border:2px solid #ffffff30;border-radius:10px;color:#fff;padding:6px 4px;cursor:pointer;font:13px system-ui,sans-serif}'
-   +'#cars button.on{border-color:#4a9bff;background:#2b7de944}#cars img{width:100%;display:block}#cars small{display:block;opacity:.7}'
-   +'#viewBtn{position:fixed;left:342px;bottom:14px;font:14px system-ui,sans-serif;color:#fff;background:#0c121ccc;border:1px solid #fff4;border-radius:8px;padding:8px 12px;cursor:pointer}body.touch #viewBtn{display:none}@media(max-width:700px){#viewBtn{left:10px;bottom:86px}}';
-  document.head.appendChild(css);
-  const pics=carPictures(), grid=document.createElement('div');grid.id='cars';
-  const info={hatch:['Hatchback','nimble'],sedan:['Coupe','faster, wider turns'],van:['Van','best view, slower']};
-  for(const k in info){const b=document.createElement('button');b.type='button';b.dataset.car=k;b.innerHTML=(pics[k]?'<img alt="" src="'+pics[k]+'">':'')+'<b>'+info[k][0]+'</b><small>'+info[k][1]+'</small>';
-    b.onclick=()=>{chooseCar(k);sel.value=k;mark();};grid.appendChild(b);}
-  const mark=()=>{for(const b of grid.children)b.classList.toggle('on',CARS_[b.dataset.car]===myCar);};
-  const block=sel.parentNode;block.firstChild.textContent='🚗 Car';sel.style.display='none';block.appendChild(grid);mark();
-  const vd=document.createElement('div');vd.className='set';vd.innerHTML='🎥 Camera: <select id="viewSel" class="opt">'+VIEWS.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select> <small>(T key)</small>';
-  set.insertBefore(vd,block);$('viewSel').onchange=e=>{setView(+e.target.value);e.target.blur();};
-  const vb=document.createElement('button');vb.id='viewBtn';document.body.insertBefore(vb,$('menu'));vb.onclick=()=>{setView((view+1)%3);vb.blur();};
+  const set=$('pSet');if(!set||$('wx'))return;
   const oR=$('oR');if(oR){const w=document.createElement('select');w.id='wx';w.className='opt';w.innerHTML=WX.map(k=>'<option value="'+k+'">'+WX_NAME[k]+'</option>').join('');w.value=weather;w.onchange=()=>{setWeather(w.value);w.blur();};oR.style.display='none';oR.after(w);
     const n=document.createElement('select');n.id='season';n.className='opt';n.innerHTML=SEASONS.map((k,i)=>'<option value="'+i+'">'+k+'</option>').join('');n.value=NAT.S.season;n.onchange=()=>{setSeason(+n.value);n.blur();};w.after(' Season: ',n);let v=null;try{v=localStorage.getItem('rrt-season');}catch(e){}setSeason(v===null?1:+v);n.value=NAT.S.season;}
-  setView(view);
-  setInterval(()=>{if($('viewSel')&&$('viewSel').value!==String(view))setView(view);},300); // a T billentyű is állíthatja
 }
 setTimeout(buildPicker,50);
 /* ---------- eső és ablaktörlő magán a szélvédőn (a belső tér része) ---------- */
@@ -3321,10 +3311,8 @@ function variant(name,col){
   const c=CARS_[k]={model:name,col,roof:0,lift:0,acc:big?.8:1,turn:big?.85:1,g:t.g,paint:t.paint,susp:t.susp,wheels:t.wheels};
   t.g.visible=false;player.ext.add(t.g);return c;
 }
-CARS_['hatch|'+OWN_COL]=CARS_.hatch;
+CARS_.hatch.col=OWN_COL;CARS_['hatch|'+OWN_COL]=CARS_.hatch;
 chooseCar('hatch');
-{
-  const s=$('car');if(s){s.value=myCar===CARS_.sedan?'sedan':myCar===CARS_.van?'van':'hatch';s.onchange=()=>{chooseCar(s.value);s.blur();};}}
 const skyDay=canvasTex(512,g=>{const gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#8fb4d4');gr.addColorStop(.5,'#dde2e1');gr.addColorStop(1,'#dde2e1');fill(g,gr,0,0,512,512);
   g.fillStyle='#ffffff40';for(let k=0;k<14;k++){const x=Math.random()*440+36,y=40+Math.random()*140;for(let i=0;i<7;i++){g.beginPath();g.ellipse(x+Math.random()*44-22,y+Math.random()*8-4,12+Math.random()*14,6+Math.random()*5,0,0,7);g.fill();}}},false);
 const skyNight=canvasTex(512,g=>{const gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#03050f');gr.addColorStop(.5,'#141c33');gr.addColorStop(1,'#141c33');fill(g,gr,0,0,512,512);speckle(g,240,0,[]);
@@ -3346,6 +3334,7 @@ $('oN').onclick=e=>{e.target.blur();toggleNight();};
 function resetStats(){errors=0;good=0;streak=0;for(const k in errList)delete errList[k];for(const k in cool)delete cool[k];$('log').textContent='';}
 function toStart(){clearEvents();Object.assign(P,START,{v:0,steer:0,ind:0,lim:50});visit=null;task=null;cars.forEach(c=>spawn(c));}
 function startExam(){
+  autoBoard();
   resetStats();toStart();exam={left:420,points:100,severe:0,log:[]};
   $('result').innerHTML='';started=true;initAudio();pause(false);showScore();
   msg("Test: 70 points to pass",true);
@@ -3424,10 +3413,10 @@ $('oR').onclick=e=>{e.target.blur();toggleRain();};
 
 /* ---------- irányítás ---------- */
 const key={};
-const MAP={KeyW:'gas',ArrowUp:'lookU',KeyS:'brake',ArrowDown:'lookB',KeyA:'left',ArrowLeft:'lookL',KeyD:'right',ArrowRight:'lookR',KeyZ:'lookL',KeyY:'lookL',KeyC:'lookR',KeyQ:'indL',KeyE:'indR',KeyL:'lamp',KeyV:'wiper',KeyF:'lookB',KeyT:'view'};
+const MAP={KeyW:'gas',ArrowUp:'lookU',KeyS:'brake',ArrowDown:'lookB',KeyA:'left',ArrowLeft:'lookL',KeyD:'right',ArrowRight:'lookR',KeyZ:'lookL',KeyY:'lookL',KeyC:'lookR',KeyQ:'indL',KeyE:'indR',KeyL:'lamp',KeyV:'wiper'};
 let paused=true, started=false;
 function setInd(v){P.ind=P.ind===v?0:v;P.indT=T;}
-function press(k,down){if(down&&!key[k]){if(k==='indL')setInd(-1);if(k==='indR')setInd(1);if(k==='lamp')cycleLamp();if(k==='view')view=(view+1)%3;if(k==='wiper'){if(!rain&&document.body.classList.contains('touch'))toggleRain();else wiper=(wiper+1)%3;}}key[k]=down;}
+function press(k,down){if(down&&!key[k]){if(k==='indL')setInd(-1);if(k==='indR')setInd(1);if(k==='lamp')cycleLamp();if(k==='enter')toggleCar();if(k==='wiper'){if(!rain&&document.body.classList.contains('touch'))toggleRain();else wiper=(wiper+1)%3;}}key[k]=down;}
 addEventListener('keydown',e=>{
   if(e.code==='KeyX'&&!e.repeat){muted=!muted;return;}
   if(e.key==='+'||e.key==='-'){e.preventDefault();muted=false;setVolume(volume+(e.key==='+'?20:-20));msg("🔊 Volume: "+volume+'%',true);beep(660,.12);return;}
@@ -3498,7 +3487,7 @@ function resize(){
   }
 }
 addEventListener('resize',resize);resize();
-let upY=0, turnYaw=0, yaw=0, view=0, ride=0, jolt=-9;
+let upY=0, turnYaw=0, yaw=0, view=1, ride=0, jolt=-9;
 /* A körforgalom félgömbjei: amelyik kerék átmegy rajtuk, ott a kocsi felugrik, és a rugók lecsillapítják. A kerék két lépés közti útját nézzük, így nagy sebességnél sem marad ki egy sem */
 const SUS={tp:0,tr:0,y:0,p:0,r:0,vy:0,vp:0,vr:0,x:0,vx:0,w:null,at:null,ty:0,tw:0,tz:0,set:[0,0,0,0],last:null,snd:-9,hits:0},studAt=new Map();for(const t of sepA){const k=Math.floor(t[0]/4)+','+Math.floor(t[2]/4);(studAt.get(k)||studAt.set(k,[]).get(k)).push(t);}
 /* felhajtás a járdára: mind a négy kerék a saját helyén áll magasabban vagy alacsonyabban, a kocsi rugói ehhez igazodnak */
@@ -3545,7 +3534,7 @@ function render(dt){
   if(spot.e&&spot.e.tc&&Math.abs(P.v)>4&&T-jolt>.6){const s=eProj(spot.e,P.x,P.z).s;if(spot.e.tc.some(q=>Math.abs(q-s)<1.6))jolt=T;}
   const bob=(q===2?.004*Math.sin(ride*5.1)*Math.sin(ride*2.3)*Math.min(1,Math.abs(P.v)/8):0)+(T-jolt<.3?Math.sin((T-jolt)*24)*.012*(1-(T-jolt)/.3):0);
   if(view){
-    cockpit.visible=false;player.g.visible=true;player.ext.visible=true;player.cabin.visible=false;
+    cockpit.visible=false;player.g.visible=!onFoot;player.ext.visible=true;player.cabin.visible=false;beam.visible=!onFoot;poseWalker(dt);
     if(view===1)chaseCam(dt,yaw-turnYaw*.7);
     else {cam.position.set(P.x,gy+22,P.z);cam.rotation.set(-Math.PI/2,-P.h,0);}
     renderer.render(scene,cam);
@@ -4885,7 +4874,7 @@ ENG.tick=dt=>{if(ENG.crank>0&&(ENG.crank-=dt)<=0){ENG.crank=0;ENG.on=ENG.hold=tr
 {const b=document.createElement('button');b.id='engBtn';document.body.appendChild(b);
  const css=document.createElement('style');css.textContent='html body #engBtn{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:4;font:700 17px RRT,system-ui,sans-serif;color:var(--ink);background:#ffd35a;border:3px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink);padding:9px 18px;cursor:pointer;display:none}html body.touch #engBtn{bottom:240px;font-size:14px}';document.head.appendChild(css);
  b.onclick=()=>{b.blur();ENG.press(true);};
- setInterval(()=>{const s=ENG.crank<=0&&!paused&&!RT.plan&&(!ENG.on||ENG.self()&&ENG.dead());b.style.display=s?'block':'none';if(s){const t='🔑 '+ENG.hint();if(b.textContent!==t)b.textContent=t;}},120);}
+ setInterval(()=>{const s=ENG.crank<=0&&!onFoot&&!paused&&!RT.plan&&(!ENG.on||ENG.self()&&ENG.dead());b.style.display=s?'block':'none';if(s){const t='🔑 '+ENG.hint();if(b.textContent!==t)b.textContent=t;}},120);}
 setTimeout(()=>{const set=$('pSet');if(!set||$('engNeed'))return;
   const d=document.createElement('div');d.className='set';d.innerHTML='<label><input type="checkbox" id="engNeed"> 🔑 Start the engine yourself</label>';set.appendChild(d);
   const c=$('engNeed');c.checked=ENG.need;c.onchange=()=>{ENG.need=c.checked;if(!ENG.need){ENG.on=true;WH.stalled=false;}try{localStorage.setItem('rrt-engine',ENG.need?'1':'0');}catch(e){}c.blur();};
@@ -4904,11 +4893,11 @@ const BINDS=[
  ['Car'],
  ['indL','Left indicator',['KeyQ'],'button'],['indR','Right indicator',['KeyE'],'button'],['lamp','Lights',['KeyL'],'button'],['wiper','Wipers',['KeyV'],'button'],
  ['Looking'],
- ['lookL','Look left',['ArrowLeft','KeyZ','KeyY'],'button'],['lookR','Look right',['ArrowRight','KeyC'],'button'],['lookB','Look back',['ArrowDown','KeyF'],'button'],['lookU','Look up',['ArrowUp'],'button'],['view','Camera view',['KeyT'],'button'],['mlook','Mouse look',['KeyI'],'button'],
+ ['lookL','Look left',['ArrowLeft','KeyZ','KeyY'],'button'],['lookR','Look right',['ArrowRight','KeyC'],'button'],['lookB','Look back',['ArrowDown'],'button'],['lookU','Look up',['ArrowUp'],'button'],['enter','Get in / out of car',['KeyF'],'button'],['mlook','Mouse look',['KeyI'],'button'],
  ['Game'],
  ['pause','Pause / menu',['KeyP'],'button'],['reset','Back to the lane',['KeyR'],'button'],['map','Map size',['KeyM'],'button'],['route','Plan route',['KeyJ'],'button'],['types','Building colours',['KeyK'],'button'],['mute','Mute',['KeyX'],'button'],['volUp','Volume up',['key:+'],'button'],['volDn','Volume down',['key:-'],'button'],
  ['night','Day / night',['KeyN'],'button'],['rain','Rain',['KeyB'],'button']];
-const HOLD=['gas','brake','clutch','handbrake','left','right','lookL','lookR','lookB','lookU','indL','indR','lamp','wiper','view'];
+const HOLD=['gas','brake','clutch','handbrake','left','right','lookL','lookR','lookB','lookU','indL','indR','lamp','wiper'];
 const keysOf=id=>WH.keys[id]||(BINDS.find(f=>f[0]===id)||[])[2]||[];
 function fnOf(e){
   for(const c of ['key:'+e.key,e.code])for(const f of BINDS)if(f[2]!==undefined&&keysOf(f[0]).includes(c))return f[0];
@@ -4925,9 +4914,10 @@ function act(id){ // egyszeri funkciók
   if(RT.plan){if(id==='route')RT.close(true);return;}
   if(id==='mlook'){toggleLook();return;}
   if(paused)return;
+  if(id==='enter'){toggleCar();return;}
   if(id==='route'){RT.open();return;}
-  if(id==='engine'){ENG.press();return;}
-  if(id==='reset'){reset();return;}
+  if(id==='engine'){if(!onFoot)ENG.press();return;}
+  if(id==='reset'){if(!onFoot)reset();return;}
   const g=id==='gN'?0:/^g-?\d$/.test(id)?+id.slice(1):null;
   if(g!==null){if(manual()){WH.hGate=false;WH.sel=g;selectGear(g);}else if(g<0){if(Math.abs(P.v)<1)WH.sel=-1;}else WH.sel=1;return;}
   if(id==='up'||id==='dn'){if(manual()){WH.hGate=false;seqShift(id==='up'?1:-1);}else if(id==='up')WH.sel=1;else if(Math.abs(P.v)<1)WH.sel=-1;}
@@ -4975,7 +4965,7 @@ const STEPS=[
   {k:'g-1',type:'button',info:'Gear lever: put it into REVERSE. (Skip if you have no lever.)'},
   {k:'up',type:'button',info:'Press the SHIFT UP paddle. (Skip if you have none.)'},
   {k:'dn',type:'button',info:'Press the SHIFT DOWN paddle. (Skip if you have none.)'},
-  ...BINDS.filter(f=>f[3]==='button'&&!/^(g|up$|dn$)/.test(f[0])&&['engine','indL','indR','lookL','lookR','lookB','lamp','wiper','view','route','pause'].includes(f[0])).map(f=>({k:f[0],type:'button',info:'Press the wheel button for: '+f[1]+'. (Or skip.)'})),
+  ...BINDS.filter(f=>f[3]==='button'&&!/^(g|up$|dn$)/.test(f[0])&&['engine','indL','indR','lookL','lookR','lookB','lamp','wiper','enter','route','pause'].includes(f[0])).map(f=>({k:f[0],type:'button',info:'Press the wheel button for: '+f[1]+'. (Or skip.)'})),
   {k:'handbrake',type:'pedal',info:'Pull the HANDBRAKE (lever or button), then release it. (Or skip.)'}];
 function stepsFor(id){
   if(id==='steer')return STEPS.filter(x=>x.k==='left'||x.k==='right');
@@ -5275,13 +5265,110 @@ function loop(now){
   const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;BENCH.begin(now);
   if(!paused){step(dt);BENCH.move(dt);if(exam){const s=Math.floor(exam.left);exam.left-=dt;if(exam.left<=0){exam.left=0;endExam();}else if(Math.floor(exam.left)!==s)showScore();}}
   const eye=viewer();
-  if(frameN++%4===0){drawMap();updateParked();const vc=eye.p;for(const o of signList)o.visible=Math.hypot(o.position.x-vc.x,o.position.z-vc.z)<170;for(const c of cars){const d=Math.hypot(c.x-eye.p.x,c.z-eye.p.z);c.m.g.visible=d<230;c.m.lod(d);}for(const t of trams)for(const g of t.segs)if(g.visible)g.lod(Math.hypot(g.position.x-eye.p.x,g.position.z-eye.p.z));for(const p of peds)p.g.visible=Math.hypot(p.g.position.x-vc.x,p.g.position.z-vc.z)<300;}
+  if(frameN++%4===0){drawMap();updateParked();const vc=eye.p;for(const o of signList)o.visible=Math.hypot(o.position.x-vc.x,o.position.z-vc.z)<170;for(const c of cars.concat(leftCars)){const d=Math.hypot(c.x-eye.p.x,c.z-eye.p.z);c.m.g.visible=d<230;c.m.lod(d);}for(const t of trams)for(const g of t.segs)if(g.visible)g.lod(Math.hypot(g.position.x-eye.p.x,g.position.z-eye.p.z));for(const p of peds)p.g.visible=Math.hypot(p.g.position.x-vc.x,p.g.position.z-vc.z)<300;}
   NAT.update(eye.p.x,eye.p.z);HOUSES.update(eye.p,eye.d);NAT.step(paused?0:dt,eye.p);
-  WATER.u.uTime.value=(WATER.u.uTime.value+dt*(weather==='storm'?1.7:1))%3600;dayStep(dt);initRainSound();updateRain(dt);drawGlass(dt);updateSound();updateCluster();updateGps(dt);INTERIOR.move(manual()?WH.gear:P.v<-.05?-1:0,handOn(),dt);carLamps();CELLS.frame();render(dt);CELLS.end();BENCH.end();
+  WATER.u.uTime.value=(WATER.u.uTime.value+dt*(weather==='storm'?1.7:1))%3600;dayStep(dt);initRainSound();updateRain(dt);updateSound();carLamps();CELLS.frame();render(dt);CELLS.end();BENCH.end();
   DEV.meter(now);
   requestAnimationFrame(loop);
 }
 initSnow(initRain());initStreet();initPalette();for(const o of HULLS)o.receiveShadow=false;for(const w of wipers)for(const q of w)q.m.material.color.setHex(0x040405);for(const o of signList)fuse(o);for(const p of peds)fuse(p.g,'ped');fuse.on=true;initGates();initAtmosphere();const CELLS=initCells(),BENCH=initBench();
+/* ---------- gyalogos játékos, be- és kiszállás, KRESZ-kapcsoló ---------- */
+function carSolid(){const f=Math.sin(P.h),z=-Math.cos(P.h),n=Math.max(1.2,player.len/2-.3);
+  for(const k of [-n,0,n]){const x=P.x+f*k,y=P.z+z*k;if(inHouse(x,y,.9)||inWater(x,y)&&!onAsphalt(x,y,2.5,P.lift))return true;}return false;}
+function walkBlocked(x,z){
+  if(inHouse(x,z,.3)||inWater(x,z)&&!deckNear(x,z))return true;
+  for(const c of cars){if(Math.abs(c.x-x)>8||Math.abs(c.z-z)>8||!sameLevel(c.lift,P.lift))continue;if(inCar(x,z,c,(c.m.len||4.5)/2+.25,(c.m.wid||1.9)/2+.25))return true;}
+  for(const o of leftCars)if(Math.abs(o.x-x)<8&&Math.abs(o.z-z)<8&&sameLevel(o.lift,P.lift)&&inCar(x,z,o,o.m.len/2+.2,o.m.wid/2+.2))return true;
+  if(parkPool.length)for(const q of parkedNear(x,z,5)){const K=parkPool[q.type];if(inCar(x,z,q,K.len/2+.2,K.wid/2+.2))return true;}
+  return false;
+}
+function walk(dt){
+  ENG.on=false;P.v=0;P.steer=0;
+  const go=(key.gas?1:0)-(key.brake?1:0),run=!!key.clutch;
+  P.h+=((key.right?1:0)-(key.left?1:0))*2.4*dt;
+  FOOT.v+=(go*(go>0?(run?4.6:1.8):1.2)-FOOT.v)*Math.min(1,dt*8);
+  const d=FOOT.v*dt;
+  if(Math.abs(d)>1e-5){
+    const nx=P.x+Math.sin(P.h)*d,nz=P.z-Math.cos(P.h)*d;
+    if(!walkBlocked(nx,nz)){P.x=nx;P.z=nz;}else if(!walkBlocked(nx,P.z))P.x=nx;else if(!walkBlocked(P.x,nz))P.z=nz;else FOOT.v=0;
+  }
+  FOOT.ph+=Math.abs(FOOT.v)*dt*2.6;
+  if((FOOT.t=(FOOT.t||0)-dt)<0){FOOT.t=.5;const l=locate(P.x,P.z,P.h);if(l.e&&l.off<0)P.link=l.e.links[l.dir]||l.e.links[0];}
+}
+function poseWalker(){
+  const g=FOOT.g;if(!g)return;g.visible=onFoot;if(!onFoot)return;
+  g.position.set(P.x,carY(),P.z);g.rotation.y=-P.h;
+  const s=Math.sin(FOOT.ph)*Math.min(1,Math.abs(FOOT.v)/1.5)*.9,u=g.userData;
+  u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;u.arms[0].rotation.x=-s;u.arms[1].rotation.x=s;
+}
+function nearCar(){
+  let best=null,bd=3.2;
+  const test=(o,len,wid,kind)=>{const dx=P.x-o.x,dz=P.z-o.z,f=dx*Math.sin(o.h)-dz*Math.cos(o.h),r=dx*Math.cos(o.h)+dz*Math.sin(o.h),d=Math.hypot(Math.max(0,Math.abs(f)-len/2),Math.max(0,Math.abs(r)-wid/2));if(d<bd){bd=d;best={kind,o};}};
+  for(const c of cars)if(!c.bus&&Math.abs(c.x-P.x)<9&&Math.abs(c.z-P.z)<9&&sameLevel(c.lift,P.lift))test(c,c.m.len,c.m.wid,'ai');
+  for(const o of leftCars)if(sameLevel(o.lift,P.lift))test(o,o.m.len,o.m.wid,'left');
+  if(parkPool.length)for(const q of parkedNear(P.x,P.z,9)){const K=parkPool[q.type];test(q,K.len,K.wid,'parked');}
+  return best;
+}
+function setOnFoot(v){onFoot=v;document.body.classList.toggle('foot',v);camH=null;}
+function boardCar(b){
+  const o=b.o;let name,col,v=0;
+  if(b.kind==='ai'){if(Math.abs(o.v||0)>2.5){msg('Wait until the car stops.');return false;}name=o.m.kind;col=o.m.col;}
+  else if(b.kind==='left'){name=o.kind;col=o.col;}
+  else{[name,col]=PARK_[o.type];}
+  const x=o.x,z=o.z,h=o.h,lift=o.lift||0;
+  if(b.kind==='ai'){
+    cars.splice(cars.indexOf(o),1);scene.remove(o.m.g);
+    const c={m:makeCar(CC[carCount%CC.length])};c.half=Math.max(0,c.m.len/2-2.2);cars.push(c);spawn(c,80);if(!c.L){cars.pop();scene.remove(c.m.g);}
+  }else if(b.kind==='left'){leftCars.splice(leftCars.indexOf(o),1);scene.remove(o.m.g);}
+  else{
+    const a=parkGrid.get(Math.floor(o.x/PKC)+','+Math.floor(o.z/PKC));if(a&&a.includes(o))a.splice(a.indexOf(o),1);
+    const i=roadCars.indexOf(o);if(i>=0)roadCars.splice(i,1);parkAt=null;updateParked(true);
+  }
+  chooseCar(variant(name,col));
+  Object.assign(P,{x,z,h,v,steer:0,ind:0,lift});P.lx=undefined;
+  const l=locate(x,z,h);if(l.e&&l.off<0)P.link=l.e.links[l.dir]||l.e.links[0];
+  SUS.w=null;SUS.last=null;DRV.thr=DRV.brk=0;FOOT.v=0;
+  ENG.on=true;player.g.visible=true;setOnFoot(false);
+  return true;
+}
+function leaveCar(){
+  if(Math.abs(P.v)>2.5){msg('Stop the car first.');return;}
+  const fx=Math.sin(P.h),fz=-Math.cos(P.h),rx=Math.cos(P.h),rz=Math.sin(P.h),gp=Math.atan((groundY(P.x+fx*1.6,P.z+fz*1.6)-groundY(P.x-fx*1.6,P.z-fz*1.6)+slopeAt(P.x,P.z,fx,fz,P.lift||0))/3.2);
+  const m=makeCar(myCar.col,myCar.model,true);m.g.position.set(P.x,carY(),P.z);m.g.rotation.order='YXZ';m.g.rotation.set(gp,-P.h,0);
+  leftCars.push({m,x:P.x,z:P.z,h:P.h,lift:P.lift||0,kind:myCar.model,col:myCar.col});
+  if(leftCars.length>20)scene.remove(leftCars.shift().m.g);
+  const s=player.len/2,w=(m.wid||1.9)/2+.8;let spot=null;
+  for(const [a,b] of [[-w,0],[w,0],[-w,s*.6],[w,s*.6],[0,-s-.8],[0,s+.8]]){const x=P.x+rx*a+fx*b,z=P.z+rz*a+fz*b;if(!walkBlocked(x,z)){spot=[x,z];break;}}
+  if(!spot)spot=[P.x-rx*w,P.z-rz*w];
+  P.x=spot[0];P.z=spot[1];P.v=0;P.steer=0;P.ind=0;P.lx=undefined;FOOT.v=0;DRV.thr=DRV.brk=0;
+  ENG.on=false;player.g.visible=false;setOnFoot(true);
+}
+function toggleCar(){
+  if(paused)return;
+  if(!onFoot){leaveCar();return;}
+  const b=nearCar();if(b)boardCar(b);else msg('There is no car nearby.');
+}
+function autoBoard(){if(!onFoot)return;const b=nearCar()||(leftCars.length?{kind:'left',o:leftCars[leftCars.length-1]}:null);if(b)boardCar(b);}
+function setRules(on){
+  RULES=on;try{localStorage.setItem('rrt-rules',on?'1':'0');}catch(e){}
+  document.body.classList.toggle('rules',on);const c=$('rules');if(c)c.checked=on;
+  if(!on){exam=null;task=null;visit=null;clearEvents();removeKerb();openRoad();$('nav').textContent='';$('score').textContent='';}
+}
+{
+  const f=fault,p=praise;fault=function(...a){if(RULES)return f.apply(this,a);};praise=function(...a){if(RULES)return p.apply(this,a);};
+  const c=$('rules');if(c)c.onchange=()=>{setRules(c.checked);c.blur();};
+  setRules(RULES);
+  // induláskor a saját kocsi áll az úton, az ember mellette
+  const m=makeCar(OWN_COL,'hatch',true),fx=Math.sin(P.h),fz=-Math.cos(P.h),rx=Math.cos(P.h),rz=Math.sin(P.h);
+  m.g.position.set(P.x,carY(),P.z);m.g.rotation.set(0,-P.h,0);
+  leftCars.push({m,x:P.x,z:P.z,h:P.h,lift:P.lift||0,kind:'hatch',col:OWN_COL});
+  P.x+=rx*2.8;P.z+=rz*2.8;P.v=0;P.lx=undefined;
+  FOOT.g=makeWalker(0x3f7de0);player.g.visible=false;setOnFoot(true);
+  setInterval(()=>{const h=$('hint');if(!h)return;let t='';
+    if(!paused&&onFoot&&nearCar())t=document.body.classList.contains('touch')?'Tap 🚪 to get in':'Press F to get in';
+    else if(!paused&&!onFoot&&!RULES&&Math.abs(P.v)<.5)t=document.body.classList.contains('touch')?'Tap 🚪 to get out':'Press F to get out';
+    h.textContent=t;h.style.display=t?'block':'none';},150);
+}
 requestAnimationFrame(loop);
 </script>
 <script>

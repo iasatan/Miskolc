@@ -1,0 +1,127 @@
+╔════════════════════════════════════════════════════════════════════╗
+║           GAME MECHANICS - QUICK REFERENCE CARD                   ║
+║                 Road Rules Trainer Enhancement                    ║
+╚════════════════════════════════════════════════════════════════════╝
+
+┌─ CONTROLS ───────────────────────────────────────────────────────┐
+│                                                                   │
+│  SPACE       Jump (or Mid-Air Jump while airborne)               │
+│  SHIFT       Nitro Boost (hold for speed 2x)                     │
+│  R           Rob Vehicle (spawn follower)                        │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+┌─ NITRO SYSTEM ────────────────────────────────────────────────────┐
+│                                                                   │
+│  • Press SHIFT to boost while driving                             │
+│  • Provides 2x speed multiplier                                   │
+│  • Bar shows fuel level (bottom-right):                           │
+│    🟢 Green (>50%)  🟡 Yellow (20-50%)  🔴 Red (<20%)            │
+│  • Regenerates when vehicle is idle                               │
+│  • Consumes faster at high speeds                                 │
+│  • Each vehicle has unique max speed (50-70 m/s)                  │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+┌─ FOLLOWERS ───────────────────────────────────────────────────────┐
+│                                                                   │
+│  • Press R while in vehicle to rob it                             │
+│  • Polandball 🇵🇱 or Cat 🐱 spawns and follows you               │
+│  • Follows 3+ meters behind (more followers = more spacing)       │
+│  • Each jump adds a NEW follower                                  │
+│  • Follower count shown top-right (cyan text)                     │
+│  • Synchronized bobbing animation                                 │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+┌─ JUMPING ─────────────────────────────────────────────────────────┐
+│                                                                   │
+│  GROUND JUMP                      MID-AIR JUMP                   │
+│  • Press SPACE to jump            • Press SPACE while airborne   │
+│  • Max height: 1 meter            • Max 3 mid-air jumps          │
+│  • Coyote time: 150ms after land  • Each jump spawns follower    │
+│  • Can jump on buildings          • Build up to reach sky areas   │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+┌─ VEHICLE COLLISIONS ──────────────────────────────────────────────┐
+│                                                                   │
+│  • Hit another vehicle = it disappears                            │
+│  • Your max speed ↓ 4-50 m/s (random damage)                     │
+│  • Damage persists across all vehicles                            │
+│  • If max speed ≤ 0, vehicle destroyed                            │
+│  • Strategy: Avoid collisions to maintain top speed              │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+┌─ BIRD TRANSFORMATION ────────────────────────────────────────────┐
+│                                                                   │
+│  • Hit an NPC (pedestrian) with car                               │
+│  • Transform into BIRD for 60 seconds 🐦                          │
+│  • NPC disappears, vehicle hidden                                 │
+│  • Fly around freely in bird form                                 │
+│  • Timer counts down (top-right, red)                             │
+│  • Auto-transforms back when time expires                         │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+┌─ HUD DISPLAY ─────────────────────────────────────────────────────┐
+│                                                                   │
+│  BOTTOM-RIGHT                       TOP-RIGHT                    │
+│  ┌──────────────────┐              ┌──────────────────┐         │
+│  │ [████░░░░░░░░░] │              │ Bird Form: 42s   │ (if bird)│
+│  │ Speed: 25.4/60  │              │ Followers: 7     │         │
+│  │ Nitro: 75.0/100 │              └──────────────────┘         │
+│  └──────────────────┘                                            │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+┌─ GAMEPLAY TIPS ───────────────────────────────────────────────────┐
+│                                                                   │
+│  ⭐ MAXIMIZE FOLLOWERS:                                            │
+│     1. Jump repeatedly (each jump = new follower)                │
+│     2. Use mid-air jumps (3 jumps = 3 followers per sequence)    │
+│     3. Rob vehicles (1 follower per robbery)                     │
+│                                                                   │
+│  ⭐ MANAGE NITRO:                                                  │
+│     • Drive smooth routes for efficiency                         │
+│     • Use boosts strategically                                   │
+│     • Let it regenerate when parked                              │
+│                                                                   │
+│  ⭐ PRESERVE MAX SPEED:                                            │
+│     • Avoid vehicle collisions                                   │
+│     • Plan safe routes                                           │
+│     • Each hit reduces performance                               │
+│                                                                   │
+│  ⭐ USE BIRD FORM:                                                 │
+│     • Escape tight traffic situations                            │
+│     • Access unreachable areas                                   │
+│     • 60 seconds of pure exploration                             │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+┌─ KEY FEATURES ────────────────────────────────────────────────────┐
+│                                                                   │
+│  ✓ Nitro boost system with visual feedback                        │
+│  ✓ Follower collection (polandball & cat)                         │
+│  ✓ Jumping with mid-air jumps up to 3 times                       │
+│  ✓ Vehicle collision physics                                      │
+│  ✓ NPC collision bird transformation                              │
+│  ✓ Dynamic HUD with real-time stats                               │
+│  ✓ Persistent damage tracking                                     │
+│  ✓ Smooth animations & transitions                                │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+┌─ FILES ADDED ────────────────────────────────────────────────────┐
+│                                                                   │
+│  game-mechanics.js          - Main mechanics module              │
+│  GAME_MECHANICS_README.md   - Configuration guide                │
+│  FEATURES_SUMMARY.md        - Detailed feature documentation     │
+│  QUICK_REFERENCE.txt        - This file                          │
+│                                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════
+              For more details, see FEATURES_SUMMARY.md
+═══════════════════════════════════════════════════════════════════════

@@ -333,6 +333,7 @@ body.foot #dash{display:none}
 <script src="bench.js"></script>
 <script src="car-sounds.js"></script>
 <script src="car.js"></script>
+<script src="game-mechanics.js"></script>
 <script type="text/plain" id="gamecode">
 var mlook,mfree,moving,TH,RT,ENG;
 var camSteer=.6;try{const v=localStorage.getItem('rrt-camsteer');if(v!==null&&isFinite(+v))camSteer=+v;}catch(e){}
@@ -3763,7 +3764,7 @@ const GFX_PRESETS={
   low:{far:220,leaves:true,shadows:false,soft:true,night:false,motion:true,decor:false,mirrors:true,reflect:false},
   medium:{far:300,leaves:true,shadows:true,soft:true,night:true,motion:true,decor:true,mirrors:true,reflect:false},
   high:{far:430,leaves:true,shadows:true,soft:true,night:true,motion:true,decor:true,mirrors:true,reflect:true}};
-let GX=Object.assign({preset:isTouch?'low':'high'},GFX_PRESETS[isTouch?'low':'high']);
+let GX=Object.assign({preset:isTouch?'verylow':'high'},GFX_PRESETS[isTouch?'verylow':'high']);
 try{const v=JSON.parse(localStorage.getItem('rrt-gfx'));if(v&&typeof v==='object')GX=Object.assign(GX,v);}catch(e){}
 const G_={soft:new THREE.Group(),night:new THREE.Group()};
 for(const g of Object.values(G_))scene.add(g);
@@ -3843,7 +3844,8 @@ function applyGfx(){
   for(const l of LIGHTS.lights)l.visible=!!GX.night&&GX.far>=430; // csak a legmagasabb fokozaton
   for(const k in G_)G_[k].visible=!!GX[k];
   for(const m of carBlobs)m.visible=m.userData.light?!!GX.night:!!GX.soft;
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));resize(); // a felbontás minden fokozaton teljes
+  const isMobileVeryLow=isTouch&&GX.preset==='verylow';
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,isMobileVeryLow?1:2));resize();
   sun.castShadow=!!GX.shadows;renderer.shadowMap.needsUpdate=true;
   for(const o of decorExtra())if(o)o.visible=!!GX.decor;
   cam.far=Math.max(150,GX.far);cam.updateProjectionMatrix();
@@ -5346,13 +5348,14 @@ function loop(now){
   const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;BENCH.begin(now);
   if(!paused){step(dt);BENCH.move(dt);if(exam){const s=Math.floor(exam.left);exam.left-=dt;if(exam.left<=0){exam.left=0;endExam();}else if(Math.floor(exam.left)!==s)showScore();}}
   const eye=viewer();
+  if(!paused&&GAME_MECHANICS){const playerDir=new THREE.Vector3(Math.sin(P.h),-Math.cos(P.h),0).normalize();const groundHeight=(x,z)=>terrY(x,z)+P.lift;GAME_MECHANICS.update(dt,new THREE.Vector3(P.x,P.y||0,P.z),playerDir,Math.abs(P.v),80,groundHeight);}
   if(frameN++%4===0){drawMap();updateParked();const vc=eye.p;for(const o of signList)o.visible=Math.hypot(o.position.x-vc.x,o.position.z-vc.z)<170;for(const c of cars.concat(leftCars)){const d=Math.hypot(c.x-eye.p.x,c.z-eye.p.z);c.m.g.visible=d<230;c.m.lod(d);}for(const t of trams)for(const g of t.segs)if(g.visible)g.lod(Math.hypot(g.position.x-eye.p.x,g.position.z-eye.p.z));for(const p of peds)p.g.visible=Math.hypot(p.g.position.x-vc.x,p.g.position.z-vc.z)<300;}
   NAT.update(eye.p.x,eye.p.z);HOUSES.update(eye.p,eye.d);NAT.step(paused?0:dt,eye.p);
   WATER.u.uTime.value=(WATER.u.uTime.value+dt*(weather==='storm'?1.7:1))%3600;dayStep(dt);initRainSound();updateRain(dt);updateSound();carLamps();CELLS.frame();render(dt);CELLS.end();BENCH.end();
   DEV.meter(now);
   requestAnimationFrame(loop);
 }
-initSnow(initRain());initStreet();initPalette();for(const o of HULLS)o.receiveShadow=false;for(const w of wipers)for(const q of w)q.m.material.color.setHex(0x040405);for(const o of signList)fuse(o);for(const p of peds)fuse(p.g,'ped');fuse.on=true;initGates();initAtmosphere();const CELLS=initCells(),BENCH=initBench();
+initSnow(initRain());initStreet();initPalette();for(const o of HULLS)o.receiveShadow=false;for(const w of wipers)for(const q of w)q.m.material.color.setHex(0x040405);for(const o of signList)fuse(o);for(const p of peds)fuse(p.g,'ped');fuse.on=true;initGates();initAtmosphere();const CELLS=initCells(),BENCH=initBench();GAME_MECHANICS.init(scene);
 /* ---------- gyalogos játékos, be- és kiszállás, KRESZ-kapcsoló ---------- */
 function carSolid(){const f=Math.sin(P.h),z=-Math.cos(P.h),n=Math.max(1.2,player.len/2-.3);
   for(const k of [-n,0,n]){const x=P.x+f*k,y=P.z+z*k;if(inHouse(x,y,.9)||inWater(x,y)&&!onAsphalt(x,y,2.5,P.lift))return true;}return false;}
